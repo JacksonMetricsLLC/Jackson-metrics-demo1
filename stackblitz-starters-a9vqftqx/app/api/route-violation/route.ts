@@ -3,14 +3,14 @@ import { createClient } from '@supabase/supabase-js';
 
 export async function POST(request: Request) {
   const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    'https://supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJsdWlkYmFmY2VieXV6d3pnemJjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDY5MDYsImV4cCI6MjExMTU4MjkwNn0.4qSbkIzqIZX2FftDuVrYJYHFF38SapPFbS-wiJIlDkc'
   );
 
   const payload = await request.json();
   const issue = payload.record;
 
-  const { data: dept } = await supabase
+  const { data: dept, error: deptError } = await supabase
     .from('city_departments')
     .select('*')
     .eq('city_id', issue.city_id)
@@ -19,10 +19,11 @@ export async function POST(request: Request) {
     .single();
 
   if (!dept) {
-    return NextResponse.json({ message: 'No matching rule' });
+    console.log('No matching rule:', { issue, deptError });
+    return NextResponse.json({ message: 'No matching rule', issue, deptError });
   }
 
-  await fetch('https://resend.com', {
+  const emailRes = await fetch('https://resend.com', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
@@ -43,6 +44,9 @@ export async function POST(request: Request) {
     }),
   });
 
+  const emailData = await emailRes.json();
+  console.log('Resend response:', emailData);
+
   await supabase
     .from('municipal_issues')
     .update({
@@ -51,5 +55,5 @@ export async function POST(request: Request) {
     })
     .eq('id', issue.id);
 
-  return NextResponse.json({ routed_to: dept.department_name });
+  return NextResponse.json({ routed_to: dept.department_name, emailData });
 }
