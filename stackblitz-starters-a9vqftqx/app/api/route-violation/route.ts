@@ -43,3 +43,4 @@ export async function POST(request: Request) {
     .eq('id', issue.id);
 
   return NextResponse.json({ routed_to: dept.department_name });
+}
