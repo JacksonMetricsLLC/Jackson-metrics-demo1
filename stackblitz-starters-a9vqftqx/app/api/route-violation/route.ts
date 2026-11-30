@@ -1,8 +1,5 @@
-import { NextResponse } from 'next/server';
-import { Resend } from 'resend';
+mport { NextResponse } from 'next/server';
 import { supabase } from '../../../lib/supabase';
-
-const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: Request) {
   const payload = await request.json();
@@ -20,18 +17,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'No matching rule' });
   }
 
-  await resend.emails.send({
-    from: 'onboarding@resend.dev',
-    to: dept.contact_email,
-    subject: `[${issue.priority} Priority] ${issue.ward} Code Violation: ${issue.case_number}`,
-    html: `
-      <h2>Jackson Metrics Automated Dispatch</h2>
-      <p><strong>Department:</strong> ${dept.department_name}</p>
-      <p><strong>Ward:</strong> ${issue.ward}</p>
-      <p><strong>Category:</strong> ${issue.category}</p>
-      <p><strong>Location:</strong> ${issue.address}</p>
-      <p><strong>Case ID:</strong> ${issue.case_number}</p>
-    `,
+  await fetch('https://resend.com', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: 'onboarding@resend.dev',
+      to: dept.contact_email,
+      subject: `[${issue.priority} Priority] ${issue.ward} Code Violation: ${issue.case_number}`,
+      html: `
+        <h2>Jackson Metrics Automated Dispatch</h2>
+        <p><strong>Department:</strong> ${dept.department_name}</p>
+        <p><strong>Ward:</strong> ${issue.ward}</p>
+        <p><strong>Category:</strong> ${issue.category}</p>
+        <p><strong>Location:</strong> ${issue.address}</p>
+        <p><strong>Case ID:</strong> ${issue.case_number}</p>
+      `,
+    }),
   });
 
   await supabase
